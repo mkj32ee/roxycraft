@@ -87,6 +87,14 @@ def offline_account(name: str) -> Account:
     return Account("offline", name, offline_uuid(name))
 
 
+# ---------------------------------------------------------------- launcher officiel
+
+
+def official_account() -> Account:
+    """Pseudo-compte : la connexion est faite par le launcher officiel de Minecraft."""
+    return Account("official", "Launcher officiel", "00000000-0000-0000-0000-000000000000")
+
+
 # ---------------------------------------------------------------- Microsoft
 
 

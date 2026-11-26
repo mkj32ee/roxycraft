@@ -504,12 +504,15 @@ class MainWindow(QMainWindow):
         sel = auth.selected_account()
         menu = QMenu(self)
         for a in accs:
-            act = menu.addAction(f"{a.name}   ·   {'Microsoft' if a.kind == 'msa' else 'hors-ligne'}")
+            kind = {"msa": "Microsoft", "official": "connexion Microsoft"}.get(a.kind, "hors-ligne")
+            act = menu.addAction(f"{a.name}   ·   {kind}")
             act.setCheckable(True)
             act.setChecked(sel is not None and a.key == sel.key)
             act.triggered.connect(lambda _c=False, k=a.key: self._select_account(k))
         if accs:
             menu.addSeparator()
+        if not any(a.kind == "official" for a in accs):
+            menu.addAction(icons.icon("play"), "Jouer via le launcher officiel (compte Microsoft)", self.add_official)
         menu.addAction(icons.icon("user"), "Ajouter un compte Microsoft…", self.add_microsoft)
         menu.addAction(icons.icon("plus"), "Ajouter un compte hors-ligne…", self.add_offline)
         if sel:
@@ -519,6 +522,19 @@ class MainWindow(QMainWindow):
         self.account_btn.setMenu(menu)
         self.account_btn.setText(f" {sel.name}" if sel else " Se connecter")
         self._accounts_menu = menu
+
+    def add_official(self) -> None:
+        from .. import official
+        if not official.find_launcher():
+            dialogs.error_box(self, "Le launcher officiel de Minecraft n'est pas installé.\nSur Arch : yay -S minecraft-launcher")
+            return
+        auth.upsert(auth.official_account())
+        self.refresh_accounts()
+        QMessageBox.information(
+            self, "Launcher officiel",
+            "Quand tu cliqueras sur JOUER, RoxyCraft préparera le jeu puis ouvrira le launcher officiel "
+            "de Minecraft avec ce jeu déjà sélectionné.\n\nLa première fois, connecte-toi avec ton compte "
+            "Microsoft dans ce launcher, puis clique sur « Jouer ». Les fois suivantes, il s'en souvient.")
 
     def _select_account(self, key: str) -> None:
         accs, _ = auth.load_accounts()
@@ -701,6 +717,19 @@ class MainWindow(QMainWindow):
             return
         if not inst.ready:
             self.repair()
+            return
+        if acc.kind == "official":
+            from .. import official
+
+            def via_official(p):
+                official.start(inst, p)
+                inst.last_played = time.time()
+                inst.save()
+                return inst
+
+            self.start_job(f"Préparation de {inst.name}…", via_official,
+                           lambda _i: self.set_status("Le launcher officiel s'ouvre : clique sur « Jouer » dedans. "
+                                                      "Bonne aventure !", sticky=True))
             return
 
         def prepare(p):

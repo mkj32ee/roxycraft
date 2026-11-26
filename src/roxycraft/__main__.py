@@ -50,6 +50,11 @@ def main() -> None:
         acc = auth.selected_account()
         if not acc:
             sys.exit("Aucun compte : ajoute-en un dans le launcher.")
+        if acc.kind == "official":
+            from . import official
+            official.start(inst, _cli_progress())
+            print("\nLauncher officiel ouvert : clique sur « Jouer ».")
+            return
         acc = auth.ensure_fresh(acc)
         command, env, cwd = launch.build(inst, acc, _cli_progress())
         print("\n" + launch.redact(command, acc))
