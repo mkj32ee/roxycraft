@@ -1,0 +1,17 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# images perso posées à la racine (fonds d'écran…)
+/*.jpg
+/*.jpeg
+/*.png
+/*.webp
+.ruff_cache/
